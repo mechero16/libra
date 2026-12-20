@@ -1819,3 +1819,53 @@ button:disabled {
 .logo-book-stack .book {
     bottom: 15px;
 }
+
+.report-export-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.report-export-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 17px;
+    border: 1px solid #e9e7df;
+    border-radius: 10px;
+    background: #fafaf7;
+}
+
+.report-export-card > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.report-export-card strong {
+    color: #344a36;
+    font-size: 14px;
+}
+
+.report-export-card small {
+    color: #858b82;
+    font-size: 12px;
+}
+
+.report-export-card .btn {
+    flex-shrink: 0;
+}
+
+@media (max-width: 650px) {
+    .report-export-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .report-export-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

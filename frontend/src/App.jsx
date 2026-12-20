@@ -941,6 +941,8 @@ function Dashboard() {
   const [success, setSuccess] = useState("");
   const [issuing, setIssuing] = useState(false);
 
+  const [exporting, setExporting] = useState("");
+
   const getTodayDate = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -1144,7 +1146,38 @@ function Dashboard() {
       setErr(getError(error, "Action failed"));
     }
   };
+  const exportReport = async (type) => {
+  setExporting(type);
 
+  try {
+    const response = await api.get(`/reports/export/${type}`, {
+      responseType: "blob"
+    });
+
+    const blob = new Blob([response.data], {
+      type: "text/csv;charset=utf-8;"
+    });
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `library-${type}-report.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+
+    setSuccess(`${type} report exported successfully.`);
+    setErr("");
+  } catch (error) {
+    setErr(getError(error, "Could not export report."));
+  } finally {
+    setExporting("");
+  }
+};
   return (
     <section className="section dashboard">
       <div className="eyebrow">LIBRARY OVERVIEW</div>
@@ -1154,6 +1187,43 @@ function Dashboard() {
 
       {err && <p className="error">{err}</p>}
       {success && <p className="success">{success}</p>}
+
+      <div className="panel report-export-panel">
+  <div className="section-head">
+    <div>
+      <h3>Export library reports</h3>
+      <p>
+        Download complete library records for analysis,
+        auditing and record keeping.
+      </p>
+    </div>
+  </div>
+
+  <div className="report-export-grid">
+    {[
+      ["books", "Books inventory", "Complete book catalogue"],
+      ["members", "Members", "Member accounts and status"],
+      ["transactions", "Transactions", "All borrowing records"],
+      ["fines", "Fine records", "Paid and outstanding fines"]
+    ].map(([type, title, description]) => (
+      <div className="report-export-card" key={type}>
+        <div>
+          <strong>{title}</strong>
+          <small>{description}</small>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-dark"
+          onClick={() => exportReport(type)}
+          disabled={Boolean(exporting)}
+        >
+          {exporting === type ? "Exporting..." : "Export CSV"}
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
 
       {data && (
         <div className="stats-grid">

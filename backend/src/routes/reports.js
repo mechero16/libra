@@ -193,4 +193,191 @@ r.get(
     })
 );
 
+
+// ==========================================
+// REPORT EXPORT - CSV
+// Admin and Librarian only
+// ==========================================
+
+const csvCell = (value) => {
+    let text = "";
+
+    if (value === null || value === undefined) {
+        text = "";
+    } else if (value instanceof Date) {
+        text = value.toISOString().split("T")[0];
+    } else {
+        text = String(value);
+    }
+
+    // Prevent spreadsheet formula injection.
+    if (/^[\s]*[=+\-@]/.test(text)) {
+        text = "'" + text;
+    }
+
+    return `"${text.replace(/"/g, '""')}"`;
+};
+
+const sendCSV = (res, filename, headers, rows) => {
+    const csv = [
+        headers.map(csvCell).join(","),
+        ...rows.map(row => row.map(csvCell).join(","))
+    ].join("\r\n");
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${filename}"`
+    );
+
+    // UTF-8 BOM helps Excel display text correctly.
+    res.send("\uFEFF" + csv);
+};
+
+// EXPORT REPORTS
+r.get(
+    "/export/:type",
+    ...staffOnly,
+    asyncHandler(async (req, res) => {
+        const { type } = req.params;
+
+        if (type === "books") {
+            const books = await Book.find()
+                .populate("category", "name")
+                .sort({ title: 1 })
+                .lean();
+
+            return sendCSV(
+                res,
+                "library-books-report.csv",
+                [
+                    "Title",
+                    "Author",
+                    "ISBN",
+                    "Category",
+                    "Publisher",
+                    "Published Year",
+                    "Total Copies",
+                    "Available Copies",
+                    "Shelf Location"
+                ],
+                books.map(book => [
+                    book.title,
+                    book.author,
+                    book.isbn,
+                    book.category?.name,
+                    book.publisher,
+                    book.publishedYear,
+                    book.totalCopies,
+                    book.availableCopies,
+                    book.shelfLocation
+                ])
+            );
+        }
+
+        if (type === "members") {
+            const members = await User.find({ role: "member" })
+                .select("name email memberId phone isActive createdAt")
+                .sort({ name: 1 })
+                .lean();
+
+            return sendCSV(
+                res,
+                "library-members-report.csv",
+                [
+                    "Name",
+                    "Email",
+                    "Member ID",
+                    "Phone",
+                    "Account Status",
+                    "Registration Date"
+                ],
+                members.map(member => [
+                    member.name,
+                    member.email,
+                    member.memberId,
+                    member.phone,
+                    member.isActive ? "Active" : "Inactive",
+                    member.createdAt
+                ])
+            );
+        }
+
+        if (type === "transactions") {
+            const transactions = await Transaction.find()
+                .populate("book", "title isbn")
+                .populate("member", "name email memberId")
+                .sort({ issueDate: -1 })
+                .lean();
+
+            return sendCSV(
+                res,
+                "library-transactions-report.csv",
+                [
+                    "Book",
+                    "ISBN",
+                    "Member",
+                    "Member ID",
+                    "Issue Date",
+                    "Due Date",
+                    "Return Date",
+                    "Status",
+                    "Fine Amount",
+                    "Fine Paid"
+                ],
+                transactions.map(item => [
+                    item.book?.title,
+                    item.book?.isbn,
+                    item.member?.name,
+                    item.member?.memberId,
+                    item.issueDate,
+                    item.dueDate,
+                    item.returnDate,
+                    item.status,
+                    item.fineAmount,
+                    item.finePaid ? "Yes" : "No"
+                ])
+            );
+        }
+
+        if (type === "fines") {
+            const transactions = await Transaction.find({
+                fineAmount: { $gt: 0 }
+            })
+                .populate("book", "title isbn")
+                .populate("member", "name email memberId")
+                .sort({ dueDate: -1 })
+                .lean();
+
+            return sendCSV(
+                res,
+                "library-fines-report.csv",
+                [
+                    "Book",
+                    "ISBN",
+                    "Member",
+                    "Member ID",
+                    "Due Date",
+                    "Fine Amount",
+                    "Payment Status"
+                ],
+                transactions.map(item => [
+                    item.book?.title,
+                    item.book?.isbn,
+                    item.member?.name,
+                    item.member?.memberId,
+                    item.dueDate,
+                    item.fineAmount,
+                    item.finePaid ? "Paid" : "Unpaid"
+                ])
+            );
+        }
+
+        return res.status(400).json({
+            message: "Invalid report type. Choose books, members, transactions or fines."
+        });
+    })
+);
+
+
 export default r;
