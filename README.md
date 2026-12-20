@@ -40,7 +40,4 @@ npm run dev
 ```
 Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
-## Important implementation notes
-- The supplied document describes five main collections: users, books, categories, transactions, reservations, plus a single settings document. This starter implements those models.
-- Email reminders, CSV/PDF exports, image uploads, and production-grade concurrency/transactions are not wired in this starter; they are suitable next milestones.
-- For production, use MongoDB transactions on a replica set for issue/return stock updates, add rate limiting and audit logging, configure HTTPS/CORS, and use a secure token strategy.
+
