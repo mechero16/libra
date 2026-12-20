@@ -22,7 +22,7 @@ A runnable MERN starter based on the supplied 17-page project specification.
 ### 1. Backend
 ```bash
 cd backend
-cp .env.example .env
+copy .env.example .env
 # Set MONGO_URI and JWT_SECRET in .env
 npm install
 npm run dev
